@@ -4,7 +4,7 @@
 // @namespace    https://github.com/kasparek-net
 // @description  Lightweight price history on Czech and Slovak shops using the public Hlídač Shopů API.
 // @description:cs Historie cen za poslední rok, běžná cena a skutečná sleva na Alze, Datartu, Mallu, Notinu a dalších českých a slovenských e‑shopech. Data z Hlídače Shopů.
-// @version      2.4.0
+// @version      2.5.0
 // @license      MIT
 // @homepageURL  https://github.com/kasparek-net/hlidac-cen
 // @updateURL    https://raw.githubusercontent.com/kasparek-net/hlidac-cen/main/hlidac-cen.user.js
@@ -73,9 +73,42 @@
   const BOX_ID = 'aph-box';
   const cur = location.hostname.endsWith('.sk') ? '€' : 'Kč';
   const INLINE = ['.price-detail__row', '.price-detail__buy-actions', '.cart-section-one'];
-  const findAnchor = () => INLINE.map(s => document.querySelector(s)).find(Boolean);
+  const BUY = /^((do|vložit do|vložiť do|přidat do|pridať do)\s+(nákupního\s+|nákupného\s+)?koš|(koupit|kúpiť)(\s|$)|(přidat|pridať)$)/i;
   let lastUrl = null;
-  let inlineBox = null;
+  let state = null;
+
+  const label = el => (el.innerText || el.value || el.getAttribute('aria-label') || '').trim();
+  const shown = el => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+  };
+  const fixed = el => {
+    for (; el; el = el.parentElement) if (getComputedStyle(el).position === 'fixed') return true;
+    return false;
+  };
+
+  // Where the box goes: [element, 'after' | 'append'], or null when the page has no buy block.
+  function findSpot() {
+    const known = INLINE.map(s => document.querySelector(s)).find(Boolean);
+    if (known) return [known, 'after'];
+    const h1 = document.querySelector('h1');
+    const btn = [...document.querySelectorAll('button,a,input[type=submit],[role=button]')].find(el => {
+      if (el.closest(`nav,footer,#${BOX_ID}`) || (h1 && !(h1.compareDocumentPosition(el) & 4))) return false;
+      const t = label(el);
+      return t.length < 40 && BUY.test(t) && shown(el) && !fixed(el);
+    });
+    if (!btn) return null;
+    // Climb to the whole buy block, but not past the product title or into the page layout.
+    let el = btn;
+    for (let p; (p = el.parentElement) && !p.contains(h1); el = p) {
+      const r = p.getBoundingClientRect();
+      if (r.height > 700 || r.width > 760) break;
+    }
+    const ps = getComputedStyle(el.parentElement);
+    const row = ps.display.includes('grid') || (ps.display.includes('flex') && !ps.flexDirection.startsWith('column'));
+    if (row && el === btn) return null;
+    return [el, row ? 'append' : 'after'];
+  }
 
   const pageUrl = () => {
     const dq = location.hostname.includes('alza.') && new URLSearchParams(location.search).get('dq');
@@ -204,15 +237,43 @@
     return fetch(api).then(r => r.json());
   }
 
+  function mount(spot) {
+    state.box?.remove();
+    const box = document.createElement('div');
+    box.id = BOX_ID;
+    box.innerHTML = render(state.json, !spot, state.url);
+    if (spot) {
+      spot[0][spot[1]](box);
+    } else {
+      box.classList.add('aph-float');
+      box.addEventListener('click', e => {
+        const btn = e.target.closest('.aph-x');
+        if (!btn) return;
+        box.classList.toggle('aph-min');
+        btn.textContent = box.classList.contains('aph-min') ? '▴' : '▾';
+      });
+      document.body.appendChild(box);
+    }
+    state.box = box;
+    state.inline = !!spot;
+  }
+
   async function run() {
     const url = pageUrl();
     if (url === lastUrl) {
-      // Shops that re-render the product block throw the box away with it.
-      if (inlineBox && !inlineBox.isConnected) findAnchor()?.after(inlineBox);
+      if (!state) return;
+      if (state.inline) {
+        // Shops that re-render the product block throw the box away with it.
+        if (!state.box.isConnected) mount(findSpot());
+      } else if (state.tries-- > 0) {
+        // The buy block may render after the API answers.
+        const spot = findSpot();
+        if (spot) mount(spot);
+      }
       return;
     }
     lastUrl = url;
-    inlineBox = null;
+    state = null;
     document.getElementById(BOX_ID)?.remove();
 
     let json;
@@ -224,23 +285,8 @@
     if (url !== pageUrl() || !json.data?.currentPrice?.some(p => typeof p.y === 'number')) return;
 
     document.getElementById(BOX_ID)?.remove();
-    const anchor = findAnchor();
-    const box = document.createElement('div');
-    box.id = BOX_ID;
-    box.innerHTML = render(json, !anchor, url);
-    if (anchor) {
-      anchor.after(box);
-      inlineBox = box;
-    } else {
-      box.classList.add('aph-float');
-      box.addEventListener('click', e => {
-        const btn = e.target.closest('.aph-x');
-        if (!btn) return;
-        box.classList.toggle('aph-min');
-        btn.textContent = box.classList.contains('aph-min') ? '▴' : '▾';
-      });
-      document.body.appendChild(box);
-    }
+    state = { url, json, tries: 10 };
+    mount(findSpot());
   }
 
   const s = document.createElement('style');

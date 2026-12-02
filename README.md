@@ -4,7 +4,7 @@ Userscript, který na stránce produktu v českých a slovenských e‑shopech u
 
 Je to lehká náhrada rozšíření Hlídač Shopů. Má pár kilobajtů, nic nepřidává na stránky, kde není produkt, a na Alze nezasekává načítání.
 
-| Alza (vedle ceny) | Ostatní obchody (panel vlevo dole) |
+| Alza (vedle ceny) | Záložní plovoucí panel |
 | --- | --- |
 | ![Historie cen na Alze](https://raw.githubusercontent.com/kasparek-net/hlidac-cen/main/screenshots/alza.png) | ![Plovoucí panel](https://raw.githubusercontent.com/kasparek-net/hlidac-cen/main/screenshots/panel-light.png) |
 
@@ -15,7 +15,7 @@ Je to lehká náhrada rozšíření Hlídač Shopů. Má pár kilobajtů, nic ne
 - **Graf ceny** za posledních 365 dní s nejnižší a nejvyšší cenou.
 - Datum poslední slevy a posledního zdražení.
 
-Na Alze a Lidlu se box vloží přímo do stránky k ceně. V ostatních obchodech je to plovoucí panel vlevo dole, který jde sbalit šipkou ▾. Tmavý režim se řídí systémem. Na stránkách bez produktu, nebo když Hlídač Shopů produkt nezná, se nezobrazí nic.
+Box se vloží přímo do stránky: na Alze a Lidlu k ceně, v ostatních obchodech pod tlačítko pro vložení do košíku. Jen když skript nákupní blok na stránce nenajde, ukáže plovoucí panel vlevo dole, který jde sbalit šipkou ▾. Tmavý režim se řídí systémem. Na stránkách bez produktu, nebo když Hlídač Shopů produkt nezná, se nezobrazí nic.
 
 ![Panel v tmavém režimu](https://raw.githubusercontent.com/kasparek-net/hlidac-cen/main/screenshots/panel-dark.png)
 
