@@ -4,7 +4,7 @@
 // @namespace    https://github.com/kasparek-net
 // @description  Lightweight price history on Czech and Slovak shops using the public Hlídač Shopů API.
 // @description:cs Historie cen za poslední rok, běžná cena a skutečná sleva na Alze, Datartu, Mallu, Notinu a dalších českých a slovenských e‑shopech. Data z Hlídače Shopů.
-// @version      2.5.0
+// @version      2.5.1
 // @license      MIT
 // @homepageURL  https://github.com/kasparek-net/hlidac-cen
 // @updateURL    https://raw.githubusercontent.com/kasparek-net/hlidac-cen/main/hlidac-cen.user.js
@@ -72,7 +72,7 @@
 
   const BOX_ID = 'aph-box';
   const cur = location.hostname.endsWith('.sk') ? '€' : 'Kč';
-  const INLINE = ['.price-detail__row', '.price-detail__buy-actions', '.cart-section-one'];
+  const INLINE = ['.price-detail__row', '.price-detail__buy-actions', '.cart-section-one', '[data-test="product-detail-info-column"] [data-test="product-detail-add-to-cart-row"]'];
   const BUY = /^((do|vložit do|vložiť do|přidat do|pridať do)\s+(nákupního\s+|nákupného\s+)?koš|(koupit|kúpiť)(\s|$)|(přidat|pridať)$)/i;
   let lastUrl = null;
   let state = null;
