@@ -4,7 +4,7 @@
 // @namespace    https://github.com/kasparek-net
 // @description  Lightweight price history on Czech and Slovak shops using the public Hlídač Shopů API.
 // @description:cs Historie cen za poslední rok, běžná cena a skutečná sleva na Alze, Datartu, Mallu, Notinu a dalších českých a slovenských e‑shopech. Data z Hlídače Shopů.
-// @version      2.5.1
+// @version      2.6.0
 // @license      MIT
 // @homepageURL  https://github.com/kasparek-net/hlidac-cen
 // @updateURL    https://raw.githubusercontent.com/kasparek-net/hlidac-cen/main/hlidac-cen.user.js
@@ -71,6 +71,8 @@
   window.__hlidacCen = true;
 
   const BOX_ID = 'aph-box';
+  // Phosphor x-bold, MIT
+  const CLOSE_ICON = '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 256 256"><path fill="currentColor" d="M208.49 191.51a12 12 0 0 1-17 17L128 145l-63.51 63.49a12 12 0 0 1-17-17L111 128L47.51 64.49a12 12 0 0 1 17-17L128 111l63.51-63.52a12 12 0 0 1 17 17L145 128Z"/></svg>';
   const cur = location.hostname.endsWith('.sk') ? '€' : 'Kč';
   const INLINE = ['.price-detail__row', '.price-detail__buy-actions', '.cart-section-one', '[data-test="product-detail-info-column"] [data-test="product-detail-add-to-cart-row"]'];
   const BUY = /^((do|vložit do|vložiť do|přidat do|pridať do)\s+(nákupního\s+|nákupného\s+)?koš|(koupit|kúpiť)(\s|$)|(přidat|pridať)$)/i;
@@ -133,7 +135,10 @@
     #${BOX_ID} .aph-title span{font-weight:400;color:var(--aph-muted)}
     #${BOX_ID} .aph-src{color:var(--aph-muted);text-decoration:none;font-size:12px;white-space:nowrap}
     #${BOX_ID} .aph-src:hover{text-decoration:underline}
-    #${BOX_ID} .aph-x{all:unset;cursor:pointer;color:var(--aph-muted);font-size:14px;padding:0 2px;margin-left:6px}
+    #${BOX_ID} .aph-x,#${BOX_ID} .aph-close{all:unset;cursor:pointer;color:var(--aph-muted);font-size:14px;padding:0 2px;margin-left:6px}
+    #${BOX_ID} .aph-close{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:-4px -6px -4px 8px;padding:0;border-radius:50%;vertical-align:middle}
+    #${BOX_ID} .aph-close:hover{color:inherit;background:var(--aph-neutral-bg)}
+    #${BOX_ID} .aph-close:focus-visible{outline:2px solid currentColor}
     #${BOX_ID} .aph-stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
     #${BOX_ID} .aph-stat{display:flex;flex-direction:column;padding:6px 10px;border-radius:8px;background:var(--aph-neutral-bg);min-width:0}
     #${BOX_ID} .aph-stat small{font-size:11px;color:var(--aph-muted);white-space:nowrap}
@@ -213,7 +218,7 @@
     return `
       <div class="aph-top">
         <div class="aph-title">Historie ceny <span>· 1 rok</span></div>
-        <div><a class="aph-src" href="${link}" target="_blank" rel="noopener">Hlídač Shopů ↗</a>${floating ? '<button class="aph-x" title="Sbalit">▾</button>' : ''}</div>
+        <div><a class="aph-src" href="${link}" target="_blank" rel="noopener">Hlídač Shopů ↗</a>${floating ? '<button class="aph-x" title="Sbalit">▾</button>' : ''}<button class="aph-close" title="Skrýt" aria-label="Skrýt historii ceny">${CLOSE_ICON}</button></div>
       </div>
       <div class="aph-body">
         <div class="aph-stats">
@@ -254,6 +259,11 @@
       });
       document.body.appendChild(box);
     }
+    box.querySelector('.aph-close').addEventListener('click', () => {
+      box.remove();
+      // Stays hidden until the next product.
+      state = null;
+    });
     state.box = box;
     state.inline = !!spot;
   }
